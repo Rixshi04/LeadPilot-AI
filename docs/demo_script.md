@@ -23,4 +23,4 @@
 - Show **CRM** tab (search/filter, cross-channel source history, masked audit logs) and **Evaluation & Human Review** tab (resolve a `NEEDS_REVIEW` item live, and review V1 vs V2 confusion matrices & metrics).
 
 ### 3:30–4:00 — Reliability, Tests & Wrap-Up
-- Mention automated test coverage (`15 passed, 1 live test skipped without key` in `pytest`), webhook idempotency, persistent SQLite `error_queue`, and PII masking.
+- Mention the offline automated test suite, the optional one-call Gemini integration test, webhook idempotency, persistent SQLite `error_queue`, and PII masking.

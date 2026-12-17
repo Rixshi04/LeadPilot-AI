@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: leadpilot-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: PROMPT_VERSION
+        value: v2
+      - key: DATABASE_PATH
+        value: data/leadpilot.db
+      - key: LLM_MAX_RETRIES
+        value: "2"
+      - key: LLM_TIMEOUT_SECONDS
+        value: "20"
+
+  - type: web
+    name: leadpilot-dashboard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run dashboard.py --server.address 0.0.0.0 --server.port $PORT --server.headless true
+    autoDeployTrigger: "off"
+    envVars:
+      - key: API_BASE_URL
+        value: https://leadpilot-api.onrender.com

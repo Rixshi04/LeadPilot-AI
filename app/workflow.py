@@ -471,6 +471,9 @@ def process_normalized_lead(
             scoring=scoring,
             used_llm_fallback=qual_result.used_fallback,
             delivery_status=delivery_status,
+            input_tokens=qual_result.input_tokens,
+            output_tokens=qual_result.output_tokens,
+            total_tokens=qual_result.total_tokens,
         )
     except DatabaseError as exc:
         # Attempt to persist the failed CRM write into the error queue

@@ -5,7 +5,7 @@ LeadPilot AI is a lightweight, reliability-focused B2B lead qualification and CR
 ## Architecture Overview
 
 1. **Capture (`app/workflow.py`, `app/main.py`)**: Accepts inbound leads from simulated Instagram DM and Website enquiry webhooks (`POST /webhooks/instagram`, `POST /webhooks/website`) and normalizes them into `NormalizedLeadInput`.
-2. **Qualify (`app/qualification.py`, `prompts/v1.txt`, `prompts/v2.txt`)**: Calls Gemini (`gemini-2.5-flash` by default) to extract structured `ExtractedQualification` JSON. Handles timeouts, bounded exponential-backoff retries, malformed JSON repair, and conservative fallback when the API is unavailable.
+2. **Qualify (`app/qualification.py`, `prompts/v1.txt`, `prompts/v2.txt`)**: Calls Gemini (`gemini-3.5-flash-lite` by default) to extract structured `ExtractedQualification` JSON. Handles timeouts, bounded exponential-backoff retries, malformed JSON repair, and conservative fallback when the API is unavailable.
 3. **Guardrails (`app/guardrails.py`)**: Enforces prompt-injection detection and untrusted XML delimiter escaping, deterministic opt-out and sensitive-case detection, contact normalization (`+91` phone & lowercase email), PII masking in audit logs, and valid Python state-machine transitions.
 4. **Store (`app/database.py`)**: Persists leads, source history, activities, clarifications, simulated booking requests, masked audit logs, simulated delivery logs, and a persistent error queue in SQLite (`data/leadpilot.db`). Deduplicates across channels strictly by normalized email or phone (never by name alone) and enforces webhook idempotency via `event_id`.
 5. **Score (`app/scoring.py`)**: Deterministic 100-point scoring across Service Clarity (25), Budget Readiness (25), Timeline Urgency (20), Decision Authority (15), and Purchase Intent (15), classifying Hot (75–100), Warm (40–74), and Cold (0–39). Keeps `confidence` separate from score and protects Hot-lead recall.
@@ -66,16 +66,25 @@ python -m streamlit run dashboard.py --server.port 8501
 
 Open the dashboard at `http://127.0.0.1:8501` and API docs at `http://127.0.0.1:8000/docs`.
 
+## Render Deployment
+
+The root [`render.yaml`](./render.yaml) defines separate free web services for the API and dashboard. Add `GEMINI_API_KEY` in Render when prompted; automatic deploys are disabled. The API uses local SQLite on an ephemeral filesystem, so this configuration is for demos only and data may be lost when the service restarts.
+
 ## Testing & Evaluation Commands
 
 ```powershell
 # Run automated unit and API tests
 python -m pytest tests -v
 
-# Run evaluation (auto-selects live Gemini if GEMINI_API_KEY is set, else offline simulated benchmark)
-python evaluation/evaluate.py
+# Optional one-call live Gemini test (opt-in; any API failure fails the test)
+# Set LEADPILOT_REQUIRE_LIVE_GEMINI=1 before running this test.
+python -m pytest tests/test_live_gemini.py -v
 
-# Explicitly run live Gemini evaluation (requires GEMINI_API_KEY)
+# Run the offline simulated benchmark (default; no Gemini calls)
+python evaluation/evaluate.py
+python evaluation/evaluate.py --mode mock
+
+# Full 82-request live evaluation (requires GEMINI_API_KEY and explicit approval)
 python evaluation/evaluate.py --mode live
 ```
 

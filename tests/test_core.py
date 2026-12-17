@@ -214,6 +214,7 @@ def test_guardrails_injection_opt_out_sensitive_and_pii_masking() -> None:
 def test_status_transitions_enforced() -> None:
     assert_valid_status_transition(LeadStatus.NEW, LeadStatus.BOOKING_PENDING)
     assert_valid_status_transition(LeadStatus.BOOKING_PENDING, LeadStatus.BOOKING_REQUESTED)
+    assert_valid_status_transition(LeadStatus.BOOKING_REQUESTED, LeadStatus.NEEDS_REVIEW)
     with pytest.raises(ValueError):
         assert_valid_status_transition(LeadStatus.OPTED_OUT, LeadStatus.BOOKING_PENDING)
     with pytest.raises(ValueError):

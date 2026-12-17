@@ -69,6 +69,10 @@ ALLOWED_STATUS_TRANSITIONS: dict[LeadStatus, set[LeadStatus]] = {
     },
     LeadStatus.BOOKING_REQUESTED: {
         LeadStatus.BOOKING_REQUESTED,
+        LeadStatus.BOOKING_PENDING,
+        LeadStatus.QUALIFYING,
+        LeadStatus.NURTURE,
+        LeadStatus.NEEDS_REVIEW,
         LeadStatus.HANDED_OVER,
         LeadStatus.OPTED_OUT,
         LeadStatus.CLOSED,

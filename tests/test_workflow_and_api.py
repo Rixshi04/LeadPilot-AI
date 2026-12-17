@@ -394,7 +394,11 @@ def test_delivery_failure_and_crm_failure_recovery() -> None:
     assert db.get_lead(crm_retry["lead_id"]) is not None
 
 
-def test_audit_logs_are_masked_and_api_endpoints_work(tmp_path) -> None:
+def test_audit_logs_are_masked_and_api_endpoints_work(tmp_path, monkeypatch) -> None:
+    def mock_gemini(prompt: str, model_name: str, api_key: str, timeout_seconds: float) -> dict[str, Any]:
+        return _mock_llm_factory({})(prompt, model_name, timeout_seconds)
+
+    monkeypatch.setattr("app.qualification._invoke_gemini_sdk", mock_gemini)
     db_file = str(tmp_path / "api_test.db")
     app = create_app(db_path=db_file)
     client = TestClient(app)
@@ -402,7 +406,7 @@ def test_audit_logs_are_masked_and_api_endpoints_work(tmp_path) -> None:
     health = client.get("/health")
     assert health.status_code == 200
 
-    # Submit via API (uses conservative fallback when GEMINI_API_KEY is unset)
+    # Submit via API while the Gemini SDK response is mocked.
     resp = client.post(
         "/webhooks/website",
         json={

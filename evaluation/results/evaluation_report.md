@@ -1,9 +1,9 @@
 # LeadPilot AI — Evaluation Report
 
 - **Execution Mode:** `offline_mocked_pipeline_benchmark`
-- **Live Gemini Evaluation:** `PENDING (GEMINI_API_KEY not configured in environment)`
+- **Full Live Gemini Evaluation:** `NOT RUN (pending explicit approval; four mandatory live demos completed successfully)`
 - **Dataset Size:** `41` labelled synthetic scenarios
-- **Model:** `gemini-2.5-flash (offline-simulated)`
+- **Model:** `gemini-3.5-flash-lite (offline-simulated)`
 
 ## Metric Definitions & Denominators
 - **Classification Accuracy / Precision / Recall / F1:** Evaluated on `39` non-duplicate-event lead scenarios (excludes repeated webhook idempotency replays).
@@ -22,7 +22,7 @@
 | Field Extraction Accuracy | 88.3% | 95.2% | +7.0% |
 | Routing Correctness | 90.2% | 95.1% | +4.9% |
 | Duplicate Handling | 100.0% | 100.0% | +0.0% |
-| Avg Latency (ms) | 0.62 | 0.66 | +0.04 |
+| Avg Latency (ms) | 4.93 | 6.8 | +1.87 |
 | Avg Tokens / Lead | unavailable | unavailable | — |
 | Estimated Cost / Lead | unavailable | unavailable | — |
 

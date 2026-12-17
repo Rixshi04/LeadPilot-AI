@@ -310,6 +310,8 @@ def run_variant_evaluation(
         )
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
         latencies.append(elapsed_ms)
+        if resp.total_tokens is not None:
+            token_counts.append(resp.total_tokens)
 
         actual_action = "SKIPPED_DUPLICATE_EVENT" if resp.duplicate_event else resp.action.value
         expected_action = item["expected_action"]
@@ -484,17 +486,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate LeadPilot AI Prompt V1 vs V2.")
     parser.add_argument(
         "--mode",
-        choices=["auto", "live", "mock"],
-        default="auto",
-        help="Evaluation mode: 'live' calls Gemini API, 'mock' runs deterministic offline pipeline benchmark.",
+        choices=["live", "mock"],
+        default="mock",
+        help="Evaluation mode: 'mock' runs offline; 'live' calls Gemini API for the full benchmark.",
     )
     args = parser.parse_args()
 
     cfg = get_settings()
-    if args.mode == "auto":
-        mode = "live" if cfg.gemini_api_key else "mock"
-    else:
-        mode = args.mode
+    mode = args.mode
 
     if mode == "live" and not cfg.gemini_api_key:
         raise RuntimeError("GEMINI_API_KEY must be set to run '--mode live'.")
@@ -508,7 +507,7 @@ def main() -> None:
     summary = {
         "mode": "live_gemini" if mode == "live" else "offline_mocked_pipeline_benchmark",
         "live_gemini_status": (
-            "EXECUTED" if mode == "live" else "PENDING (GEMINI_API_KEY not configured in environment)"
+            "EXECUTED" if mode == "live" else "NOT RUN (full live evaluation requires explicit approval)"
         ),
         "model_name": cfg.gemini_model if mode == "live" else f"{cfg.gemini_model} (offline-simulated)",
         "dataset_size": len(scenarios),

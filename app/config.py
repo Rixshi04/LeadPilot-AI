@@ -33,7 +33,7 @@ def get_settings(db_path_override: str | None = None) -> Settings:
 
     return Settings(
         gemini_api_key=os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or None,
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         database_path=str(db_path),
         prompt_version=os.getenv("PROMPT_VERSION", "v2"),
         llm_timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "20")),

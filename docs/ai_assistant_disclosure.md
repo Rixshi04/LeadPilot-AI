@@ -1,7 +1,7 @@
 # AI Coding Assistant Usage Disclosure
 
 ## Tools Used
-- **Assistant:** Google Antigravity coding assistant (used during design, implementation, test creation, and documentation).
+- **Assistant:** Copilot SDK in VS Code and Google Antigravity coding assistant (used during design, implementation, test creation, and documentation).
 
 ## How AI Assistance Was Used
 - **Architecture & Scaffolding:** Generated modular Python files (`app/`, `prompts/`, `evaluation/`, `tests/`, `dashboard.py`) following a minimal FastAPI + Pydantic + SQLite + Streamlit stack.

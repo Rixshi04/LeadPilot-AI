@@ -280,3 +280,6 @@ class ProcessLeadResponse(BaseModel):
     scoring: Optional[ScoringResult] = None
     used_llm_fallback: bool = False
     delivery_status: Optional[str] = None
+    input_tokens: Optional[int] = None
+    output_tokens: Optional[int] = None
+    total_tokens: Optional[int] = None
