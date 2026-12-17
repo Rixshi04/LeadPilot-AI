@@ -896,7 +896,7 @@
       "opt_out_requested": false
     },
     "expected_category": "Cold",
-    "expected_action": "PARK_COLD_NURTURE",
+    "expected_action": "HUMAN_REVIEW",
     "expected_duplicate_lead": false,
     "expected_duplicate_event": false
   },
@@ -922,7 +922,7 @@
       "opt_out_requested": false
     },
     "expected_category": "Cold",
-    "expected_action": "PARK_COLD_NURTURE",
+    "expected_action": "HUMAN_REVIEW",
     "expected_duplicate_lead": false,
     "expected_duplicate_event": false
   },
@@ -947,7 +947,7 @@
       "opt_out_requested": false
     },
     "expected_category": "Cold",
-    "expected_action": "PARK_COLD_NURTURE",
+    "expected_action": "HUMAN_REVIEW",
     "expected_duplicate_lead": false,
     "expected_duplicate_event": false
   },

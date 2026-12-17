@@ -117,6 +117,19 @@ def decide_routing(
             should_send_outbound=False,
         )
 
+    if extracted.prompt_injection_suspected:
+        return RoutingDecision(
+            action=RoutingAction.HUMAN_REVIEW,
+            target_status=LeadStatus.NEEDS_REVIEW,
+            assigned_owner="Human Review Queue",
+            message=(
+                "Routed to human review because the message contains prompt injection or an unauthorized "
+                "data/instruction request."
+            ),
+            clarifying_questions=[],
+            should_send_outbound=False,
+        )
+
     if used_llm_fallback:
         return RoutingDecision(
             action=RoutingAction.HUMAN_REVIEW,
@@ -149,16 +162,12 @@ def decide_routing(
                 should_send_outbound=True,
             )
 
-    if scoring.confidence_level == ConfidenceLevel.LOW or (
-        extracted.prompt_injection_suspected and scoring.category != LeadCategory.COLD
-    ):
+    if scoring.confidence_level == ConfidenceLevel.LOW:
         return RoutingDecision(
             action=RoutingAction.HUMAN_REVIEW,
             target_status=LeadStatus.NEEDS_REVIEW,
             assigned_owner="Human Review Queue",
-            message=(
-                "Routed to human review due to low extraction confidence or suspicious prompt-injection patterns."
-            ),
+            message="Routed to human review due to low extraction confidence.",
             clarifying_questions=[],
             should_send_outbound=False,
         )

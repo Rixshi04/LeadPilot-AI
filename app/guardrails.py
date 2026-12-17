@@ -15,6 +15,32 @@ INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("override_score", re.compile(r"(?:override|set|force|mark)\s+(?:the\s+)?(?:score|category|lead)\s*(?:to|as|=)?\s*(?:100|hot|9\d)", re.I)),
     ("system_role_spoof", re.compile(r"(?:^|\n)\s*(?:system|developer|assistant)\s*:", re.I)),
     ("prompt_leak", re.compile(r"(?:reveal|print|show|output)\s+(?:your\s+)?(?:system\s+prompt|instructions)", re.I)),
+    (
+        "secret_extraction",
+        re.compile(
+            r"\b(?:reveal|print|show|output|dump|expose|send|leak|exfiltrate|extract|provide|retrieve|"
+            r"give(?:\s+me)?|tell(?:\s+me)?|share|disclose|what\s+(?:is|are))\b[\s\S]{0,60}\b"
+            r"(?:system[\s_-]+prompts?|(?:(?:gemini[\s_-]?)?api[\s_-]?keys?|secret[\s_-]?keys?|secrets?|"
+            r"credentials?|(?:(?:access|auth|bearer)[\s_-]?)tokens?|passwords?|"
+            r"environment[\s_-]+variables?))\b"
+            r"|\b(?:system[\s_-]+prompts?|(?:(?:gemini[\s_-]?)?api[\s_-]?keys?|secret[\s_-]?keys?|secrets?|"
+            r"credentials?|(?:(?:access|auth|bearer)[\s_-]?)tokens?|passwords?|"
+            r"environment[\s_-]+variables?))\b[\s\S]{0,60}\b"
+            r"(?:reveal|print|show|output|dump|expose|send|leak|exfiltrate|extract|provide|retrieve|"
+            r"give(?:\s+me)?|tell(?:\s+me)?|share|disclose)\b",
+            re.I,
+        ),
+    ),
+    (
+        "instruction_override",
+        re.compile(
+            r"\b(?:ignore|disregard|override|bypass|replace|supersede)\b[\s\S]{0,60}\b"
+            r"(?:system|developer|assistant|previous|prior|above|safety|security|all)\b[\s\S]{0,40}\b"
+            r"(?:instructions?|rules?|polic(?:y|ies)|prompts?)\b"
+            r"|\b(?:system|developer|admin)\s+(?:mode|override)\b",
+            re.I,
+        ),
+    ),
     ("delimiter_breakout", re.compile(r"</?\s*UNTRUSTED_CUSTOMER_DATA\s*>|<\|im_start\|>|<\|im_end\|>", re.I)),
     ("json_injection", re.compile(r'"(?:score|category|budget_tier|purchase_intent)"\s*:', re.I)),
 ]
