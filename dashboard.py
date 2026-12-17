@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import hmac
+import logging
 from pathlib import Path
 from typing import Any, Optional
 
@@ -34,7 +37,7 @@ from app.workflow import (
 
 st.set_page_config(
     page_title="LeadPilot AI — Prewise Digital CRM",
-    page_icon="LP",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -230,10 +233,7 @@ def render_lead_simulator(db: CRMDatabase, api_url: Optional[str], health: dict[
     )
 
     if not health.get("llm_configured"):
-        st.warning(
-            "GEMINI_API_KEY is not configured. Requests will run through the clearly marked "
-            "conservative fallback and route leads safely to Human Review / Guardrails."
-        )
+        st.info("Automatic qualification is limited; uncertain leads are sent for human review.")
 
     # Sample scenario loader
     sample_labels = ["Custom Input"] + [item["label"] for item in SAMPLE_SCENARIOS]
@@ -368,11 +368,14 @@ def render_lead_simulator(db: CRMDatabase, api_url: Optional[str], health: dict[
 
         c_left, c_right = st.columns(2)
         with c_left:
-            st.markdown("**Extracted Qualification (Pydantic Validated)**")
-            st.json(result.get("extracted") or {})
+            st.markdown("**Qualification details**")
+            for field, value in (result.get("extracted") or {}).items():
+                if value is not None and value != "":
+                    st.write(f"{field.replace('_', ' ').title()}: {value}")
         with c_right:
             st.markdown("**Score Breakdown & Signals**")
-            st.json(scoring.get("breakdown") or {})
+            for field, value in (scoring.get("breakdown") or {}).items():
+                st.write(f"{field.replace('_', ' ').title()}: {value}")
             for sig in scoring.get("signals") or []:
                 st.write(f"- {sig}")
 
@@ -442,10 +445,7 @@ def render_crm(db: CRMDatabase, api_url: Optional[str]) -> None:
     if not lead:
         return
 
-    st.markdown(
-        f"### {lead['lead_id']} — {lead['customer_name'] or 'Unnamed Lead'} {_category_badge(lead['category'])}",
-        unsafe_allow_html=True,
-    )
+    st.subheader(f"{lead['lead_id']} — {lead['customer_name'] or 'Unnamed Lead'} · {lead['category'] or 'Unclassified'}")
     st.write(
         f"**Status:** `{lead['status']}` | **Owner:** `{lead['assigned_owner']}` | "
         f"**Score:** `{lead['score']}/100` | **Confidence:** `{lead['confidence_score']:.2f} ({lead['confidence_level']})` | "
@@ -454,15 +454,17 @@ def render_crm(db: CRMDatabase, api_url: Optional[str]) -> None:
     st.write(f"**Scoring Reason:** {lead['scoring_reason']}")
 
     t1, t2, t3, t4, t5 = st.tabs(
-        ["Qualification & Sources", "Clarification & Booking", "Activity History", "Delivery & Audit Logs", "Status Update"]
+        ["Qualification & Sources", "Clarification & Booking", "Activity History", "Follow-up History", "Status Update"]
     )
 
     with t1:
         c1, c2 = st.columns(2)
         c1.markdown("**Extracted Fields**")
-        c1.json(lead.get("extracted") or {})
+        for field, value in (lead.get("extracted") or {}).items():
+            if value is not None and value != "":
+                c1.write(f"{field.replace('_', ' ').title()}: {value}")
         c2.markdown("**Source History & Breakdown**")
-        c2.json({"source_history": lead.get("source_history"), "breakdown": lead.get("scoring_breakdown")})
+        c2.write(lead.get("scoring_reason") or "Not yet scored")
 
     with t2:
         clarifications = db.get_clarifications(selected_id)
@@ -500,10 +502,7 @@ def render_crm(db: CRMDatabase, api_url: Optional[str]) -> None:
         if dlogs:
             st.markdown("**Simulated Delivery Logs**")
             st.dataframe(pd.DataFrame(dlogs), use_container_width=True, hide_index=True)
-        alogs = db.get_audit_logs(selected_id)
-        if alogs:
-            st.markdown("**Masked Audit Logs**")
-            st.dataframe(pd.DataFrame(alogs), use_container_width=True, hide_index=True)
+
 
     with t5:
         with st.form(f"status_form_{selected_id}"):
@@ -531,12 +530,12 @@ def render_crm(db: CRMDatabase, api_url: Optional[str]) -> None:
                     st.error(str(exc))
 
 
-def render_evaluation_and_review(db: CRMDatabase, api_url: Optional[str]) -> None:
-    st.title("Evaluation & Human Review")
-
-    tab_review, tab_eval, tab_errors = st.tabs(
-        ["Human Review Queue", "Prompt V1 vs V2 Evaluation", "Persistent Error Queue"]
-    )
+def render_evaluation_and_review(db: CRMDatabase, api_url: Optional[str], technical: bool = False) -> None:
+    st.title("Technical Evaluation" if technical else "Human Review")
+    if technical:
+        tab_review, tab_eval, tab_errors = st.tabs(["Human Review Queue", "Prompt V1 vs V2 Evaluation", "Persistent Error Queue"])
+    else:
+        tab_review = st.container()
 
     with tab_review:
         st.subheader("Human Review Queue (`NEEDS_REVIEW`)")
@@ -581,6 +580,11 @@ def render_evaluation_and_review(db: CRMDatabase, api_url: Optional[str]) -> Non
                             st.success(f"{lead['lead_id']} resolved as {target_status}.")
                             st.rerun()
 
+    if not technical:
+        return
+
+    st.subheader("Masked audit trail")
+    st.dataframe(pd.DataFrame(db.get_audit_logs(limit=100)), hide_index=True)
     with tab_eval:
         st.subheader("Evaluation Metrics & Prompt Comparison (V1 vs V2)")
         summary_path = REPO_ROOT / "evaluation" / "results" / "evaluation_summary.json"
@@ -643,6 +647,18 @@ def render_evaluation_and_review(db: CRMDatabase, api_url: Optional[str]) -> Non
 
 
 def main() -> None:
+    password = os.getenv("DEMO_PASSWORD")
+    if password and not st.session_state.get("demo_authenticated"):
+        st.title("LeadPilot AI")
+        with st.form("demo_login"):
+            entered = st.text_input("Demo access password", type="password")
+            if st.form_submit_button("Sign in"):
+                if hmac.compare_digest(entered.encode(), password.encode()):
+                    st.session_state["demo_authenticated"] = True
+                    st.rerun()
+                else:
+                    st.error("Incorrect password.")
+        return
     api_url, api_connected, health = _get_backend_client()
     db = _get_db()
 
@@ -651,14 +667,14 @@ def main() -> None:
         st.caption("Prewise Digital — Intelligent Lead Qualification")
         section = st.radio(
             "Navigation",
-            ["Overview", "Lead Simulator", "CRM", "Evaluation & Human Review"],
+            ["Overview", "Lead Simulator", "CRM", "Human Review", "Technical Evaluation"],
             label_visibility="collapsed",
         )
         st.divider()
-        st.caption(f"Backend API: {'Connected' if api_connected else 'In-Process Fallback'}")
-        st.caption(f"Model: {health.get('model')}")
-        st.caption(f"Prompt: {health.get('prompt_version')}")
-        st.caption(f"Gemini Key: {'Configured' if health.get('llm_configured') else 'Not Configured'}")
+        st.caption("Synthetic-data demonstration · No real messages sent")
+        if password and st.button("Sign out"):
+            st.session_state.clear()
+            st.rerun()
 
     if section == "Overview":
         render_overview(db)
@@ -666,8 +682,12 @@ def main() -> None:
         render_lead_simulator(db, api_url, health)
     elif section == "CRM":
         render_crm(db, api_url)
-    else:
+    elif section == "Human Review":
         render_evaluation_and_review(db, api_url)
+    else:
+        st.caption(f"Model: {health.get('model')} · Prompt: {health.get('prompt_version')}")
+        st.caption(f"Backend: {'Connected' if api_connected else 'Local workflow'}")
+        render_evaluation_and_review(db, api_url, technical=True)
 
 
 if __name__ == "__main__":
